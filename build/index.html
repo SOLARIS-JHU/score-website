@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="title" content="SCORE: Statistical Certification of Regions of Attraction via Extreme Value Theory">
   <meta name="description"
-    content="SCORE combines projected Langevin sampling with extreme value theory to statistically certify regions of attraction in nonlinear systems up to 500 dimensions.">
+    content="SCORE combines projected Langevin sampling with extreme value theory for conditional statistical certification of regions of attraction. Its scalability benchmark is a 500-dimensional dense linear dissipative system.">
   <meta name="keywords"
     content="regions of attraction, Lyapunov stability, extreme value theory, PSGLD, statistical certification, nonlinear systems">
   <meta name="author" content="Pietro Zanotta, Panos Stinis, Ján Drgoňa">
@@ -16,7 +16,7 @@
   <meta property="og:title"
     content="SCORE: Statistical Certification of Regions of Attraction via Extreme Value Theory">
   <meta property="og:description"
-    content="A scalable framework for bounding worst-case Lyapunov violations with high statistical confidence.">
+    content="A framework for conditional statistical certification of regions of attraction using an upper bound on the worst-case Lyapunov derivative.">
   <meta property="og:url" content="https://arxiv.org/abs/2603.29658">
 
   <title>SCORE — Statistical Certification of Regions of Attraction</title>
@@ -108,12 +108,13 @@
         <div class="hero-body">
           <div class="paper-figure-frame teaser-frame">
             <img src="static/images/score-pipeline.png"
-              alt="SCORE pipeline: PSGLD samples maxima, block maxima follow a Weibull law, and bootstrapping estimates an upper confidence interval.">
+              alt="SCORE pipeline illustrating PSGLD exploration, the density of small optimality gaps, block maxima, and bootstrap endpoint estimation.">
           </div>
           <h2 class="subtitle has-text-centered teaser-caption">
-            <strong>SCORE certification pipeline.</strong> PSGLD explores large values of the Lyapunov derivative on a
-            compact boundary manifold. Block maxima are modeled with a Weibull-class GEV distribution, and bootstrap
-            resampling estimates a statistical upper confidence bound.
+            <strong>SCORE certification pipeline.</strong> PSGLD explores large values of the Lyapunov derivative
+            on the compact verification domain. The first panel sketches the optimality-gap density near zero.
+            Under the stated assumptions, a Weibull-class GEV approximates block maxima, and bootstrapping gives an
+            upper confidence bound for its endpoint.
           </h2>
         </div>
       </div>
@@ -127,15 +128,15 @@
             <div class="content has-text-justified publication-copy">
               <p>Certifying the Region of Attraction (ROA) for high-dimensional nonlinear dynamical systems remains a
                 severe computational bottleneck. Traditional deterministic verification methods provide hard guarantees
-                but suffer from the curse of dimensionality, typically failing to scale beyond 20 dimensions.</p>
-              <p>We propose <strong>SCORE</strong>, a statistical certification framework that shifts from deterministic
-                guarantees to bounding the worst-case safety violation with high statistical confidence. By integrating
-                Projected Stochastic Gradient Langevin Dynamics (PSGLD) with Extreme Value Theory (EVT), SCORE frames
-                ROA certification as a constrained extreme-value estimation problem.</p>
-              <p>Under stationary sampling and a regular local-geometry condition around the global maximum, the
+                but suffer from the curse of dimensionality.</p>
+              <p>We propose <strong>SCORE</strong>, a framework for conditional statistical certification that estimates
+                an upper confidence bound on the worst-case Lyapunov derivative. SCORE uses Projected Stochastic
+                Gradient Langevin Dynamics (PSGLD) and Extreme Value Theory (EVT) to frame ROA certification as a
+                constrained extreme-value estimation problem.</p>
+              <p>Under stationary Gibbs sampling and a regular local-geometry condition around the global maximum, the
                 Lyapunov derivative belongs to the Weibull maximum domain of attraction. Experiments achieve
-                certification tightness competitive with exact Sum of Squares programming in 2D and scale to a dense,
-                unstructured 500-dimensional ODE at a nominal confidence level of 99.99%.</p>
+                certification tightness competitive with exact Sum of Squares programming in 2D and reach 500 dimensions
+                on a dense linear dissipative system at a nominal confidence level of 99.99%.</p>
             </div>
           </div>
         </div>
@@ -148,13 +149,17 @@
           <div class="column is-four-fifths">
             <h2 class="title is-3 has-text-centered section-title">Problem Formulation</h2>
             <div class="content has-text-justified publication-copy">
-              <p>For a continuous-time system $\dot{x}=f(x)$ with Lyapunov candidate $V(x)$, the sublevel set
-                $\Omega_\rho = \{x \mid V(x) \leq \rho\}$ is a forward-invariant subset of the ROA when $\dot V(x)&lt;0$
-                throughout the set, except at the origin.</p>
-              <p>Because $V$ is continuous, it is sufficient to evaluate the largest Lyapunov derivative on the boundary
-                manifold $\mathcal{M}=\{x \mid V(x)=\rho\}$:</p>
-              <div class="equation-box">$$\gamma^*=\max_{x\in\mathcal{M}}\dot V(x)$$<span>If γ<sup>*</sup> &lt; 0, the
-                  region is certified.</span></div>
+              <p>For $\dot{x}=f(x)$ and a positive definite Lyapunov candidate $V$ on $D$, let $\Omega_\rho$ be the
+                compact connected component of $\{x\in D\mid V(x)\leq\rho\}$ containing the origin.</p>
+              <p>An independent local certificate gives strict decrease away from the origin on the inner sublevel set
+                $\Omega_{\rho_0}$, with $0&lt;\rho_0&lt;\rho$. The worst-case derivative is taken over the remaining compact
+                verification domain.</p>
+              <div class="equation-box">
+                $$\mathcal A_{\rho,\rho_0}=\Omega_\rho\setminus\operatorname{int}(\Omega_{\rho_0})$$
+                $$\gamma^\star=\max_{x\in\mathcal A_{\rho,\rho_0}}\dot V(x)$$
+                <span>If $\gamma^\star&lt;0$, the local certificate and this inequality give strict decrease throughout
+                  $\Omega_\rho\setminus\{0\}$. Then $\Omega_\rho$ is forward invariant and lies in the ROA.</span>
+              </div>
               <p>Finding this global maximum is highly non-convex. Grid methods face the curse of dimensionality, SMT is
                 inherently difficult for dense nonlinear constraints, and SOS programs undergo combinatorial matrix
                 growth. SCORE instead treats the worst-case violation as a rare-event estimation problem.</p>
@@ -167,8 +172,9 @@
     <section class="section hero is-light" id="method">
       <div class="container is-max-desktop">
         <h2 class="title is-3 has-text-centered section-title">Statistical Certification via EVT</h2>
-        <p class="section-intro has-text-centered">Four steps turn stochastic exploration on the ROA boundary into a
-          conditional statistical certificate.</p>
+        <p class="section-intro has-text-centered">The Sample card illustrates exploration schematically.
+          Algorithm 1 starts PSGLD chains uniformly throughout the compact verification domain and projects them
+          onto it at each step.</p>
 
         <div class="columns method-columns">
           <div class="column">
@@ -189,14 +195,16 @@
             <article class="method-card"><span class="method-number">03</span>
               <div class="method-icon"><i class="fas fa-chart-area" aria-hidden="true"></i></div>
               <h3 class="title is-5">Fit</h3>
-              <p>Fit a Weibull-class generalized extreme value distribution and check goodness of fit.</p>
+              <p>Fit a generalized extreme value (GEV) model. Require a Weibull fit ($\hat\xi&lt;0$) and estimate its
+                finite right endpoint $\hat\gamma=\hat\mu-\hat\sigma/\hat\xi$.</p>
             </article>
           </div>
           <div class="column">
             <article class="method-card"><span class="method-number">04</span>
               <div class="method-icon"><i class="fas fa-check-circle" aria-hidden="true"></i></div>
               <h3 class="title is-5">Certify</h3>
-              <p>Bootstrap the finite endpoint; a negative upper confidence bound yields the certificate.</p>
+              <p>Use bootstrap resampling to bound the endpoint from above. Combine a strictly negative upper
+                confidence bound and a passing Kolmogorov–Smirnov (KS) diagnostic with the local certificate.</p>
             </article>
           </div>
         </div>
@@ -206,26 +214,28 @@
             <div class="theory-card">
               <span class="card-label">Theorem 1</span>
               <h3 class="title is-4">Why Weibull?</h3>
-              <p>Under stationary sampling and regular local geometry near a nondegenerate maximum, the optimality gap
-                behaves locally like a scaled chi-squared variable.</p>
-              <div class="theory-equation">$$1-F_Y(y)\asymp (y_{\max}-y)^{d/2}$$</div>
-              <p>This decay toward a finite right endpoint places the upper tail in the Weibull maximum domain of
-                attraction.</p>
+              <p>For stationary Gibbs samples $X$, let $Y=\dot V(X)$. Near the unique global maximizer, the gap has
+                a homogeneous leading term of order $p&gt;0$ that is positive away from zero. The feasible geometry
+                approaches a tangent cone of positive solid angle.</p>
+              <div class="theory-equation">$$\mathbb P(\gamma^\star-Y\leq z)\sim Kz^{N/p},\quad z\downarrow0$$</div>
+              <p>Here $K&gt;0$, $N$ is the ambient state-space dimension, and $p=2$ for a nondegenerate quadratic
+                maximum. The Weibull shape is $\xi=-p/N&lt;0$.</p>
             </div>
           </div>
           <div class="column is-seven-twelfths">
             <div class="conditions-card">
               <span class="card-label">Certificate conditions</span>
-              <div class="condition"><strong>Coverage</strong><span>Chains must reach the basin containing the global
-                  maximum.</span></div>
-              <div class="condition"><strong>Convergence</strong><span>Blocks must be large enough to reach the GEV
-                  limit.</span></div>
-              <div class="condition"><strong>Compactness</strong><span>The boundary manifold must be closed and
-                  bounded.</span></div>
-              <div class="condition"><strong>Fit validation</strong><span>Block maxima must pass the KS goodness-of-fit
-                  test.</span></div>
-              <p class="scope-note"><strong>Scope:</strong> SCORE provides a conditional statistical certificate, not an
-                unconditional deterministic proof.</p>
+              <div class="condition"><strong>Sampling</strong><span>Retained PSGLD samples must mix sufficiently to
+                  approximate the stationary Gibbs law and cover the regions that contribute to the upper tail.</span></div>
+              <div class="condition"><strong>GEV approximation</strong><span>The stated local geometry must hold, and
+                  blocks must be large enough for the asymptotic GEV approximation.</span></div>
+              <div class="condition"><strong>Verification domain</strong><span>The verification domain must be compact,
+                  and the inner sublevel set needs an independent local certificate.</span></div>
+              <div class="condition"><strong>Endpoint inference</strong><span>The bootstrap upper bound must be
+                  statistically valid. The KS test diagnoses GEV fit only. Stationarity and coverage remain separate
+                  sampling assumptions.</span></div>
+              <p class="scope-note"><strong>Scope:</strong> The statistical certificate is conditional on the sampling
+                and inference assumptions.</p>
             </div>
           </div>
         </div>
@@ -247,10 +257,9 @@
               loading="lazy">
           </div>
           <div class="content has-text-justified publication-copy result-copy">
-            <p>Exact SOS certifies 95% of the true ROA. Applying EVT to the SOS-synthesized candidate reaches
-              <strong>83%</strong> at 99% confidence, demonstrating that the statistical certification engine closely
-              approximates deterministic verification. SCORE with the simpler Dict-Gram candidate certifies 37%,
-              isolating the remaining conservatism to candidate synthesis.
+            <p>Exact SOS certifies 95% of the true ROA. For the same SOS-synthesized candidate, SCORE's accepted
+              region covers <strong>83%</strong> at a nominal confidence level of 99%. With the simpler Dict-Gram
+              candidate, coverage is 37%. Both the verification method and the choice of candidate affect tightness.
             </p>
           </div>
         </div>
@@ -259,13 +268,14 @@
 
         <div class="result-block">
           <h3 class="title is-4">Scalability to dense high-dimensional systems</h3>
-          <p class="has-text-centered result-subtitle">Maximum certified state dimension within a 10-minute timeout.</p>
+          <p class="has-text-centered result-subtitle">Maximum accepted state dimension in this benchmark within a
+            10-minute timeout per task.</p>
           <div class="table-container benchmark-table-wrap">
             <table class="table is-fullwidth is-hoverable benchmark-table">
               <thead>
                 <tr>
                   <th>Certification pipeline</th>
-                  <th class="has-text-right">Maximum dimension</th>
+                  <th class="has-text-right">Maximum accepted dimension</th>
                 </tr>
               </thead>
               <tbody>
@@ -293,10 +303,9 @@
             </table>
           </div>
           <div class="content has-text-justified publication-copy result-copy">
-            <p>On a dense, unstructured dissipative ODE, SCORE reaches <strong>500 dimensions</strong> at a nominal
-              confidence level of <strong>99.99%</strong>. The method relies on local gradient evaluations rather than
-              global algebraic or logical constraint resolution, avoiding the combinatorial bottlenecks that restrict
-              the deterministic baselines.</p>
+            <p>On the dense linear dissipative benchmark, SCORE reached <strong>500 dimensions</strong> at a nominal
+              confidence level of <strong>99.99%</strong>. SCORE uses local gradient evaluations, which were tractable
+              at the largest dimension tested in this benchmark.</p>
           </div>
         </div>
       </div>
@@ -307,10 +316,9 @@
         <div class="columns is-centered has-text-centered">
           <div class="column is-four-fifths">
             <h2 class="title is-3 section-title">Main Takeaway</h2>
-            <p class="takeaway-text">SCORE makes high-dimensional ROA certification computationally practical by
-              estimating a statistically defensible upper bound on the worst Lyapunov-derivative violation. It
-              complements (not replaces) deterministic verification when exact global proofs are computationally out of
-              reach.</p>
+            <p class="takeaway-text">SCORE estimates an upper confidence bound on the worst-case Lyapunov derivative
+              over a compact verification domain. Combined with an independent local certificate, it supports conditional
+              statistical certification when exact global verification is computationally out of reach.</p>
             <p class="acknowledgment">This work was supported by the U.S. Department of Energy, Office of Science,
               Advanced Scientific Computing Research program under the MOLUcQ project (No. 81739).</p>
           </div>
